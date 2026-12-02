@@ -17,6 +17,14 @@
       <button type="button" [disabled]="saving || generating || selectedTermId === null" (click)="viewFinal()">View saved allocations</button>
       @if (errorMessage) { <p class="error" role="alert">{{ errorMessage }}</p> }
     </section>
+    @if (summary; as stats) {
+      <section class="card">
+        <h2>Allocation summary</h2>
+        <p><strong>{{ stats.students }}</strong> grouped students · <strong>{{ stats.groups }}</strong> groups · <strong>{{ stats.approvedProjects }}</strong> approved projects</p>
+        <p><strong>{{ stats.confirmedGroups }}</strong> confirmed · <strong>{{ stats.unconfirmedGroups }}</strong> not confirmed</p>
+        <p>Release status: <strong>{{ stats.published ? 'Published to students' : 'Not published' }}</strong></p>
+      </section>
+    }
     @if (result && !finalRows.length) {
       <section class="card results"><h2>Suggested allocations — {{ result.term }}</h2>
         <p>Score: first choice = 5 points, second = 4, through fifth = 1. Scores are summed per group.
@@ -43,6 +51,18 @@
     @if (finalRows.length) {
       <section class="card"><h2>Saved final allocations</h2>
       @for (row of finalRows; track row.groupId) {<div class="match-item"><strong>{{ row.groupName }}</strong><span>{{ row.projectTitle }}</span><span>Confirmed by {{ row.confirmedBy }}</span>@if (row.reason) {<span>Override: {{ row.reason }}</span>}</div>}
+        <p><a [href]="'/api/matching/release/' + selectedTermId + '/csv'">Download allocations (CSV)</a></p>
+        <button type="button" [disabled]="saving || !summary || summary.published || summary.unconfirmedGroups > 0" (click)="publish()">Publish to students</button>
+        @if (summary?.published) { <p>These assignments have been released to students.</p> }
+        <h3>Confirmed override history</h3>
+        <label>Filter by group <input [(ngModel)]="historyGroup" placeholder="Group name"></label>
+        @for (row of historyRows; track row.groupId) {
+          <div class="match-item"><strong>{{ row.groupName }}</strong>
+            <span>Original project ID: {{ row.previousProjectId ?? 'Unresolved' }} → {{ row.projectTitle }} (ID {{ row.projectId }})</span>
+            <span>Reason: {{ row.reason }}</span>
+            <span>Faculty: {{ row.confirmedBy }} · {{ row.confirmedAt }}</span>
+          </div>
+        } @empty { <p>No confirmed overrides match this filter.</p> }
       </section>
     }
   </main>
