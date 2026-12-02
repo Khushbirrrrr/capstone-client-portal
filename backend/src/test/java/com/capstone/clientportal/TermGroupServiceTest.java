@@ -62,4 +62,14 @@ class TermGroupServiceTest {
         verifyNoInteractions(users);
         verify(groups, never()).save(any());
     }
+    @Test void rejectsStudentAlreadyInAnotherGroupInSameTerm() {
+        when(terms.findById(1L)).thenReturn(Optional.of(new Term("Fall 2026", true)));
+        AppUser member = new AppUser();
+        member.setId(12L); member.setUsername("student1"); member.setRole("STUDENT");
+        when(users.findByUsername("student1")).thenReturn(Optional.of(member));
+        when(groups.existsByTermIdAndMembers_Id(1L, 12L)).thenReturn(true);
+        assertThrows(ResponseStatusException.class,
+                () -> service.createGroup("Group B", 1L, List.of("student1")));
+        verify(groups, never()).save(any());
+    }
 }
