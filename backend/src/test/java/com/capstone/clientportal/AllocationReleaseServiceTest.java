@@ -76,7 +76,7 @@ class AllocationReleaseServiceTest {
         assertTrue(result.published());
         assertEquals(2, result.students());
         assertEquals(1, result.confirmedGroups());
-        verify(published).saveAllAndFlush(argThat(rows -> rows.size() == 2));
+        verify(published).saveAllAndFlush(argThat(rows -> java.util.stream.StreamSupport.stream(rows.spliterator(), false).count() == 2));
     }
 
     @Test void csvEscapesFormulaAndQuotes() {
