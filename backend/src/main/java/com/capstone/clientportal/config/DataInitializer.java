@@ -26,7 +26,7 @@ public class DataInitializer {
             @Value("${portal.demo.faculty-username:}") String facultyUsername,
             @Value("${portal.default-term:Fall 2026}") String defaultTerm) {
         return args -> {
-            for (AppUser user : users.findAll()) {
+            for (AppUser user : users.findLegacyAccounts()) {
                 if (user.getUsername() == null || user.getUsername().isBlank()) {
                     // Prior Sprint 1 accounts used hardcoded passwords. Disable them on migration.
                     // New demo accounts are provisioned only with locally supplied credentials.
@@ -58,7 +58,7 @@ public class DataInitializer {
             demoUser(users, encoder, "student_demo2", "STUDENT", studentPassword);
             demoUser(users, encoder, facultyName, "FACULTY", facultyPassword);
             terms.findByName(defaultTerm).orElseGet(() -> terms.save(new Term(defaultTerm, true)));
-            if (projects.findByStatusAndTerm("APPROVED", defaultTerm).isEmpty()) {
+            if (!projects.existsByStatusAndTerm("APPROVED", defaultTerm)) {
                 projects.save(new Project("Community Events Portal", "Build a community event scheduling site.", "APPROVED", defaultTerm));
                 projects.save(new Project("Campus Sustainability Dashboard", "Visualize campus sustainability measures and opportunities.", "APPROVED", defaultTerm));
                 projects.save(new Project("Volunteer Coordination App", "Organize volunteer opportunities and participation.", "APPROVED", defaultTerm));
