@@ -29,7 +29,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 .requestMatchers("/api/admin/**", "/api/matching/**").hasRole("FACULTY")
-                .requestMatchers("/api/preferences/**").hasRole("STUDENT")
+                .requestMatchers("/api/preferences/**", "/api/student/**").hasRole("STUDENT")
                 .requestMatchers(HttpMethod.GET, "/api/projects", "/api/projects/**").hasRole("STUDENT")
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated())
