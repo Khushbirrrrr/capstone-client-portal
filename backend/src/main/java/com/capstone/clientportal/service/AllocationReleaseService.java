@@ -41,7 +41,7 @@ public class AllocationReleaseService {
         int students = (int) groupRows.stream().flatMap(g -> g.getMembers().stream())
                 .map(AppUser::getUsername).distinct().count();
         return new Summary(students, groupRows.size(),
-                projects.findByStatusAndTerm("APPROVED", term.getName()).size(),
+                Math.toIntExact(projects.countByStatusAndTerm("APPROVED", term.getName())),
                 confirmed, groupRows.size() - confirmed, published.existsByTermId(termId));
     }
 
