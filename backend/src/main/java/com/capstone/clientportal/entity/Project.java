@@ -3,7 +3,7 @@ package com.capstone.clientportal.entity;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "projects")
+@Table(name = "projects", indexes = @Index(name = "idx_project_term_status", columnList = "term,status"))
 public class Project {
 
     @Id
