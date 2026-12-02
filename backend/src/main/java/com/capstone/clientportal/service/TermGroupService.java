@@ -47,7 +47,7 @@ public class TermGroupService {
         return groups.findByTermId(termId).stream().map(this::view).toList();
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
     public GroupView createGroup(String name, Long termId, List<String> usernames) {
         String cleaned = name == null ? "" : name.trim();
         if (cleaned.length() < 3 || cleaned.length() > 80) throw bad("Group name must have 3 to 80 characters");
@@ -67,6 +67,8 @@ public class TermGroupService {
             if (!"STUDENT".equals(member.getRole()) || !member.isActive() || members.contains(member)) {
                 throw bad("Group members must be distinct active students");
             }
+            if (groups.existsByTermIdAndMembers_Id(termId, member.getId()))
+                throw bad("Student already belongs to a group in this term: " + key);
             members.add(member);
         }
         StudentGroup group = new StudentGroup();
