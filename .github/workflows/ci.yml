@@ -1,7 +1,7 @@
 name: Build and test
 on:
   push:
-    branches: [sprint4-enhanced]
+    branches: [sprint4, sprint4-enhanced]
   pull_request:
   workflow_dispatch:
 permissions:
