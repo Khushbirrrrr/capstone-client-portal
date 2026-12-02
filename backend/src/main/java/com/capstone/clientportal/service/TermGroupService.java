@@ -4,6 +4,7 @@ import com.capstone.clientportal.entity.AppUser;
 import com.capstone.clientportal.entity.StudentGroup;
 import com.capstone.clientportal.entity.Term;
 import com.capstone.clientportal.repository.GroupRepository;
+import com.capstone.clientportal.repository.FinalAllocationRepository;
 import com.capstone.clientportal.repository.TermRepository;
 import com.capstone.clientportal.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -21,8 +22,9 @@ public class TermGroupService {
     private final TermRepository terms;
     private final GroupRepository groups;
     private final UserRepository users;
-    public TermGroupService(TermRepository terms, GroupRepository groups, UserRepository users) {
-        this.terms = terms; this.groups = groups; this.users = users;
+    private final FinalAllocationRepository allocations;
+    public TermGroupService(TermRepository terms, GroupRepository groups, UserRepository users, FinalAllocationRepository allocations) {
+        this.terms = terms; this.groups = groups; this.users = users; this.allocations = allocations;
     }
     public List<Term> terms() { return terms.findAll(); }
 
@@ -47,12 +49,13 @@ public class TermGroupService {
         return groups.findByTermId(termId).stream().map(this::view).toList();
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
     public GroupView createGroup(String name, Long termId, List<String> usernames) {
         String cleaned = name == null ? "" : name.trim();
         if (cleaned.length() < 3 || cleaned.length() > 80) throw bad("Group name must have 3 to 80 characters");
         if (termId == null) throw bad("Choose a term");
         Term term = terms.findById(termId).orElseThrow(() -> notFound("Term not found"));
+        requireUnfinalized(termId);
         if (groups.existsByNameAndTermId(cleaned, termId)) throw bad("Group already exists in this term");
         if (usernames == null || usernames.isEmpty()) throw bad("Provide at least one student username");
         // Enforce the limit on the server; frontend checks alone can be bypassed.
@@ -67,6 +70,8 @@ public class TermGroupService {
             if (!"STUDENT".equals(member.getRole()) || !member.isActive() || members.contains(member)) {
                 throw bad("Group members must be distinct active students");
             }
+            if (groups.existsByTermIdAndMembers_Id(termId, member.getId()))
+                throw bad("Student already belongs to a group in this term: " + key);
             members.add(member);
         }
         StudentGroup group = new StudentGroup();
@@ -74,10 +79,16 @@ public class TermGroupService {
         return view(groups.save(group));
     }
 
-    @Transactional
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.SERIALIZABLE)
     public void deleteGroup(Long id) {
-        if (!groups.existsById(id)) throw notFound("Group not found");
-        groups.deleteById(id);
+        StudentGroup group = groups.findById(id).orElseThrow(() -> notFound("Group not found"));
+        requireUnfinalized(group.getTerm().getId());
+        groups.delete(group);
+    }
+
+    private void requireUnfinalized(Long termId) {
+        if (allocations.existsByTermId(termId))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Groups cannot change after final confirmation");
     }
 
     private GroupView view(StudentGroup group) {

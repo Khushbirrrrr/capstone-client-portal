@@ -5,7 +5,7 @@ import java.time.Instant;
 
 /** One ranked approved project for one student and term (US11/US12). */
 @Entity
-@Table(name = "ranked_preferences", uniqueConstraints = {
+@Table(name = "ranked_preferences", indexes = @Index(name = "idx_preference_project", columnList = "project_id"), uniqueConstraints = {
     @UniqueConstraint(columnNames = {"user_id", "term", "rank_order"}),
     @UniqueConstraint(columnNames = {"user_id", "term", "project_id"})
 })

@@ -8,15 +8,24 @@
       <h2>Generate recommendations</h2>
       <p>This is a draft matching preview, not a published allocation. Recommendations must be reviewed by faculty.</p>
       <label for="match-term">Teaching term</label>
-      <select id="match-term" name="match-term" [(ngModel)]="selectedTermId" (ngModelChange)="clearPreview()">
+      <select id="match-term" name="match-term" [disabled]="generating || saving" [(ngModel)]="selectedTermId" (ngModelChange)="clearPreview()">
         @for (term of terms; track term.id) { <option [ngValue]="term.id">{{ term.name }}</option> }
       </select>
-      <button type="button" [disabled]="loading || generating || selectedTermId === null" (click)="generate()">
+      <button type="button" [disabled]="loading || generating || saving || selectedTermId === null" (click)="generate()">
         {{ generating ? 'Generating…' : 'Generate matching preview' }}
       </button>
+      <button type="button" [disabled]="saving || generating || selectedTermId === null" (click)="viewFinal()">View saved allocations</button>
       @if (errorMessage) { <p class="error" role="alert">{{ errorMessage }}</p> }
     </section>
-    @if (result) {
+    @if (summary; as stats) {
+      <section class="card">
+        <h2>Allocation summary</h2>
+        <p><strong>{{ stats.students }}</strong> grouped students · <strong>{{ stats.groups }}</strong> groups · <strong>{{ stats.approvedProjects }}</strong> approved projects</p>
+        <p><strong>{{ stats.confirmedGroups }}</strong> confirmed · <strong>{{ stats.unconfirmedGroups }}</strong> not confirmed</p>
+        <p>Release status: <strong>{{ stats.published ? 'Published to students' : 'Not published' }}</strong></p>
+      </section>
+    }
+    @if (result && !finalRows.length) {
       <section class="card results"><h2>Suggested allocations — {{ result.term }}</h2>
         <p>Score: first choice = 5 points, second = 4, through fifth = 1. Scores are summed per group.
           Each project is suggested to at most one group. Groups are processed by ID.</p>
@@ -27,7 +36,33 @@
             } @else { <span class="error">Unresolved — {{ item.note }}</span> }
           </div>
         } @empty { <p>No groups exist for this term.</p> }
-        <p class="muted">Nothing has been saved, finalized or communicated to students.</p>
+        <h3>Review or override assignments</h3>
+        @for (choice of choices; track choice.groupId; let i = $index) {
+          <div class="match-item">
+            <strong>{{ result.recommendations[i].groupName }}</strong>
+            <label>Project <select [(ngModel)]="choice.projectId" [disabled]="saving"><option [ngValue]="null">Unresolved</option>@for (option of options; track option.id) {<option [ngValue]="option.id">{{ option.title }}</option>}</select></label>
+            <label>Override reason <input [(ngModel)]="choice.reason" maxlength="500" [disabled]="saving" placeholder="Required if assignment changes"></label>
+          </div>
+        }
+        <button type="button" [disabled]="saving || generating || !options.length || !choices.length" (click)="confirm()">Confirm final allocations</button>
+        <p class="muted">Draft edits are not saved until confirmation. All groups must have distinct approved projects.</p>
+      </section>
+    }
+    @if (finalRows.length) {
+      <section class="card"><h2>Saved final allocations</h2>
+      @for (row of finalRows; track row.groupId) {<div class="match-item"><strong>{{ row.groupName }}</strong><span>{{ row.projectTitle }}</span><span>Confirmed by {{ row.confirmedBy }}</span>@if (row.reason) {<span>Override: {{ row.reason }}</span>}</div>}
+        <p><a [href]="'/api/matching/release/' + selectedTermId + '/csv'">Download allocations (CSV)</a></p>
+        <button type="button" [disabled]="saving || !summary || summary.published || summary.unconfirmedGroups > 0" (click)="publish()">Publish to students</button>
+        @if (summary?.published) { <p>These assignments have been released to students.</p> }
+        <h3>Confirmed override history</h3>
+        <label>Filter by group <input [(ngModel)]="historyGroup" placeholder="Group name"></label>
+        @for (row of historyRows; track row.groupId) {
+          <div class="match-item"><strong>{{ row.groupName }}</strong>
+            <span>Original project ID: {{ row.previousProjectId ?? 'Unresolved' }} → {{ row.projectTitle }} (ID {{ row.projectId }})</span>
+            <span>Reason: {{ row.reason }}</span>
+            <span>Faculty: {{ row.confirmedBy }} · {{ row.confirmedAt }}</span>
+          </div>
+        } @empty { <p>No confirmed overrides match this filter.</p> }
       </section>
     }
   </main>
