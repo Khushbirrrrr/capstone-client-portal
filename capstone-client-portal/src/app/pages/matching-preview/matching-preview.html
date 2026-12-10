@@ -16,13 +16,23 @@
       </button>
       <button type="button" [disabled]="saving || generating || selectedTermId === null" (click)="viewFinal()">View saved allocations</button>
       @if (errorMessage) { <p class="error" role="alert">{{ errorMessage }}</p> }
+      @if (successMessage) { <p class="success" role="status">{{ successMessage }}</p> }
     </section>
     @if (summary; as stats) {
-      <section class="card">
-        <h2>Allocation summary</h2>
-        <p><strong>{{ stats.students }}</strong> grouped students · <strong>{{ stats.groups }}</strong> groups · <strong>{{ stats.approvedProjects }}</strong> approved projects</p>
-        <p><strong>{{ stats.confirmedGroups }}</strong> confirmed · <strong>{{ stats.unconfirmedGroups }}</strong> not confirmed</p>
-        <p>Release status: <strong>{{ stats.published ? 'Published to students' : 'Not published' }}</strong></p>
+      <section class="card summary-card" aria-labelledby="summary-heading">
+        <h2 id="summary-heading">Allocation summary</h2>
+        <p class="muted">Overview of the selected teaching term.</p>
+        <dl class="summary-grid">
+          <div><dt>Grouped students</dt><dd>{{ stats.students }}</dd></div>
+          <div><dt>Student groups</dt><dd>{{ stats.groups }}</dd></div>
+          <div><dt>Approved projects</dt><dd>{{ stats.approvedProjects }}</dd></div>
+          <div><dt>Confirmed allocations</dt><dd>{{ stats.confirmedGroups }} / {{ stats.groups }}</dd></div>
+        </dl>
+        <div class="release-panel">
+          <div><h3>Publication status</h3>
+            <p>{{ stats.unconfirmedGroups }} group(s) awaiting confirmation.</p></div>
+          <span class="release-status" [class.is-published]="stats.published">{{ stats.published ? 'Published to students' : 'Not published' }}</span>
+        </div>
       </section>
     }
     @if (result && !finalRows.length) {
@@ -54,15 +64,30 @@
         <p><a [href]="'/api/matching/release/' + selectedTermId + '/csv'">Download allocations (CSV)</a></p>
         <button type="button" [disabled]="saving || !summary || summary.published || summary.unconfirmedGroups > 0" (click)="publish()">Publish to students</button>
         @if (summary?.published) { <p>These assignments have been released to students.</p> }
-        <h3>Confirmed override history</h3>
-        <label>Filter by group <input [(ngModel)]="historyGroup" placeholder="Group name"></label>
-        @for (row of historyRows; track row.groupId) {
-          <div class="match-item"><strong>{{ row.groupName }}</strong>
-            <span>Original project ID: {{ row.previousProjectId ?? 'Unresolved' }} → {{ row.projectTitle }} (ID {{ row.projectId }})</span>
-            <span>Reason: {{ row.reason }}</span>
-            <span>Faculty: {{ row.confirmedBy }} · {{ row.confirmedAt }}</span>
+        <div class="history-section">
+          <h3>Confirmed override history</h3>
+          <p class="muted">Review why a faculty member changed a recommendation.</p>
+          <label for="history-group">Filter by group name</label>
+          <div class="filter-controls">
+            <input id="history-group" type="search" [(ngModel)]="historyGroup" placeholder="Search group name" autocomplete="off">
+            <button class="secondary" type="button" [disabled]="!historyGroup" (click)="historyGroup = ''">Clear</button>
           </div>
-        } @empty { <p>No confirmed overrides match this filter.</p> }
+          <p class="filter-count muted" aria-live="polite">{{ historyRows.length }} matching override(s)</p>
+          @for (row of historyRows; track row.groupId) {
+            <article class="history-item">
+              <h4>{{ row.groupName }}</h4>
+              <dl class="history-details">
+                <div><dt>Original project ID</dt><dd>{{ row.previousProjectId ?? 'Unresolved' }}</dd></div>
+                <div><dt>Final project</dt><dd>{{ row.projectTitle }} (ID {{ row.projectId }})</dd></div>
+                <div class="history-reason"><dt>Reason for override</dt><dd>{{ row.reason }}</dd></div>
+                <div><dt>Confirmed by</dt><dd>{{ row.confirmedBy }}</dd></div>
+                <div><dt>Confirmed at</dt><dd>{{ row.confirmedAt | date:'medium' }}</dd></div>
+              </dl>
+            </article>
+          } @empty {
+            <p class="empty-history">{{ historyGroup.trim() ? 'No confirmed overrides match this filter.' : 'No confirmed overrides for this term.' }}</p>
+          }
+        </div>
       </section>
     }
   </main>
