@@ -39,7 +39,11 @@ public class TermGroupService {
     @Transactional
     public Term activate(Long id) {
         Term chosen = terms.findById(id).orElseThrow(() -> notFound("Term not found"));
-        for (Term t : terms.findAll()) t.setActive(t.getId().equals(chosen.getId()));
+        // Only load currently active terms; inactive history does not need updating.
+        for (Term t : terms.findAllByActiveTrue()) {
+            if (!t.getId().equals(chosen.getId())) t.setActive(false);
+        }
+        chosen.setActive(true);
         terms.flush();
         return chosen;
     }
