@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.Locale;
 
@@ -17,7 +18,9 @@ import java.util.Locale;
 public class DataInitializer {
     /** Backfill Sprint 1 accounts without requiring a destructive database reset.
      * Existing hashes are NOT replaced without explicit demo-password configuration. */
+    // Production accounts are provisioned separately; never run demo seeding or legacy mutation there.
     @Bean
+    @Profile("!production")
     CommandLineRunner initialize(UserRepository users, ProjectRepository projects, TermRepository terms,
             PasswordEncoder encoder, @Value("${portal.demo.seed:false}") boolean seed,
             @Value("${portal.demo.student-password:}") String studentPassword,
