@@ -27,3 +27,11 @@ Prepared on final-hardening-review, based on sprint4 commit a6ed266. Both live R
 
 ## Final gates
 Green backend/frontend CI on the candidate; verify migration/role/backup and restore in an isolated PostgreSQL environment; address faculty UI and stale error; run live edge cases and regression; record exact results; update Trello; obtain client sign-off; merge verified changes into main only with a deployment and rollback plan (main currently deploys to staging). Do not mark security complete from code or notes alone.
+
+## Railway read-only verification (December 10, 2026)
+- Sprint4 and staging have distinct PostgreSQL volume instance IDs. This supports storage isolation; cross-environment API/data tests remain pending.
+- Sprint4 has 21 valid indexes, including project (term,status), preference (project_id), group (term_id), membership (user_id), and unique constraints for preference (user_id,term,project_id) and (user_id,term,rank_order), final allocation (term_id,project_id) and (term_id,group_id), published allocation (term_id,student_username), and membership (group_id,user_id). Same-term membership constraint is still missing. Query plans and duplicate-insert behavior remain to be tested.
+- No public TCP proxy for Sprint4 Postgres. Backend variable names include DB_URL, DB_USERNAME, DB_PASSWORD, SESSION_COOKIE_SECURE and demo variables. Values are redacted; actual login privileges, secure-cookie flag and private JDBC routing cannot be established from variable names.
+- Sprint4 Postgres is standalone, no volume backups/schedules, PITR disabled. Railway backup scheduling is Pro and backup storage is billed; obtain approval before changes. No database mutation or paid features enabled.
+- Health audit reports no critical findings, one warning about missing pg_stat_statements, and two informational server defaults. No settings changed.
+- Faculty UI candidate: grouped responsive summary, publication state, labeled group-name search and clear button, history count/empty state, formatted timestamps, feedback for confirmation/publication and stale error cleanup. Automated tests added. Browser review and regression are still required.
